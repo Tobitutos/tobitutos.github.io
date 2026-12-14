@@ -3,24 +3,24 @@
     "titulo": "Correo",
     "descripcion": "Inserta tu correo automaticamente cuando presionas Alt + C.",
     "archivo": "ahk/Correo.ahk",
-    "version": "v1"
+    "version": "v2"
   },
   {
     "titulo": "Terminar Tarea",
     "descripcion": "Termina la tarea de la app seleccionada, como si lo harias desde el administrador de tareas tocando Ctrl + Alt + K.",
     "archivo": "ahk/Cerrar Tarea.ahk",
-    "version": "v1"
+    "version": "v2"
   },
    {
     "titulo": "Optimizar",
     "descripcion": "Elimina los archivos temporales de tu computadora y libera espacio en disco.",
     "archivo": "ahk/Optimizar.ahk",
-    "version": "v1"
+    "version": "v2"
   },
    {
     "titulo": "Start All",
     "descripcion": "Inicia todos los archivos .ahk de su ubicacion. Util para ponerlo en la carpeta de arranque de Windows y que se inicien todos los scripts al iniciar el sistema.",
     "archivo": "ahk/Start All.ahk",
-    "version": "v1"
+    "version": "v2"
   }
 ]

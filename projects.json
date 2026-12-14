@@ -1,0 +1,17 @@
+[
+  {
+    "titulo": "Proyecto 1",
+    "descripcion": "Una descripción corta de qué hace este proyecto.",
+    "url": "proyecto-1.html"
+  },
+  {
+    "titulo": "Proyecto 2",
+    "descripcion": "Otro proyecto con su descripción.",
+    "url": "proyecto-2.html"
+  },
+  {
+    "titulo": "Proyecto 3",
+    "descripcion": "Descripción del tercer proyecto.",
+    "url": "proyecto-3.html"
+  }
+]

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scripts de AutoHotkey</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card-bg: #1a1d24;
+      --card-bg-hover: #222631;
+      --text: #e6e8ee;
+      --text-muted: #9aa0ad;
+      --border: #2a2f3a;
+      --accent: #6ea8fe;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --shadow: 0 2px 8px rgba(0,0,0,0.4);
+      --shadow-hover: 0 8px 20px rgba(0,0,0,0.55);
+    }
+
+    html.light {
+      --bg: #f7f7f7;
+      --card-bg: #ffffff;
+      --card-bg-hover: #ffffff;
+      --text: #222;
+      --text-muted: #555;
+      --border: #e2e2e2;
+      --accent: #2563eb;
+      --accent-2: #059669;
+      --warn: #b45309;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-hover: 0 6px 16px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+    }
+
+    .acciones {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-volver,
+    #toggle-tema {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-volver:hover,
+    #toggle-tema:hover {
+      border-color: var(--accent);
+    }
+
+    /* === Cartel de primeros pasos === */
+    .primeros-pasos {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow);
+    }
+
+    .primeros-pasos h2 {
+      margin: 0 0 8px;
+      font-size: 1.3rem;
+      color: var(--accent);
+    }
+
+    .primeros-pasos > p {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+    }
+
+    .pasos {
+      list-style: none;
+      counter-reset: paso;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 16px;
+    }
+
+    .pasos li {
+      counter-increment: paso;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .pasos li::before {
+      content: counter(paso);
+      flex: 0 0 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0f1115;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+    }
+
+    html.light .pasos li::before {
+      color: #fff;
+    }
+
+    .paso-contenido {
+      flex: 1;
+      padding-top: 4px;
+    }
+
+    .paso-contenido strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .paso-contenido span {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .paso-contenido a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .paso-contenido a:hover {
+      text-decoration: underline;
+    }
+
+    .aviso-version {
+      margin-top: 20px;
+      padding: 12px 16px;
+      background: color-mix(in srgb, var(--warn) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .aviso-version strong {
+      color: var(--warn);
+    }
+
+    /* === Lista de scripts === */
+    .titulo-lista {
+      margin: 0 0 16px;
+      font-size: 1.3rem;
+    }
+
+    #lista-scripts {
+      display: grid;
+      gap: 16px;
+    }
+
+    .script {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+
+    .script:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .script-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .script-info h3 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-version {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-version.v1 {
+      background: color-mix(in srgb, var(--warn) 20%, transparent);
+      color: var(--warn);
+    }
+
+    .script-info p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .btn-descargar {
+      flex-shrink: 0;
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: filter 0.15s, transform 0.15s;
+    }
+
+    .btn-descargar:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .error-carga {
+      color: var(--text-muted);
+      padding: 20px;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .script {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-descargar {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔧 Scripts de AutoHotkey</h1>
+    <div class="acciones">
+      <a href="index.html" class="btn-volver">← Volver</a>
+      <button id="toggle-tema" type="button">☀️ Claro</button>
+    </div>
+  </header>
+
+  <!-- Cartel de primeros pasos -->
+  <section class="primeros-pasos">
+    <h2>🚀 Primeros pasos</h2>
+    <p>Antes de usar los scripts necesitás instalar AutoHotkey. Seguí estos pasos:</p>
+
+    <ol class="pasos">
+      <li>
+        <div class="paso-contenido">
+          <strong>Descargá AutoHotkey</strong>
+          <span>Entrá a <a href="https://www.autohotkey.com/" target="_blank" rel="noopener">autohotkey.com</a> y descargalo.</span>
+        </div>
+      </li>
+      <li>
+        <div class="paso-contenido">
+          <strong>Instalalo</strong>
+          <span>Ejecutá el instalador y seguí los pasos hasta el final.</span>
+        </div>
+      </li>
+      <li>
+        <div class="paso-contenido">
+          <strong>Descargá el script que quieras</strong>
+          <span>Elegí uno de la lista de abajo y hacé clic en "Descargar".</span>
+        </div>
+      </li>
+      <li>
+        <div class="paso-contenido">
+          <strong>Ábrelo</strong>
+          <span>Hacé doble clic sobre el archivo <code>.ahk</code> descargado. AutoHotkey lo va a ejecutar automáticamente.</span>
+        </div>
+      </li>
+    </ol>
+
+    <div class="aviso-version">
+      <strong>⚠️ Importante:</strong> AutoHotkey tiene dos versiones incompatibles entre sí (<strong>v1</strong> y <strong>v2</strong>). Cada script indica en su tarjeta qué versión necesita. Si un script no funciona, revisá que tengas la versión correcta instalada.
+    </div>
+  </section>
+
+  <!-- Lista de scripts -->
+  <h2 class="titulo-lista">Scripts disponibles</h2>
+  <div id="lista-scripts">
+    <p class="error-carga">Cargando scripts...</p>
+  </div>
+
+  <script>
+    // --- Tema ---
+    const root = document.documentElement;
+    const botonTema = document.getElementById('toggle-tema');
+
+    function aplicarTema(modo) {
+      if (modo === 'light') {
+        root.classList.add('light');
+        botonTema.textContent = '🌙 Oscuro';
+      } else {
+        root.classList.remove('light');
+        botonTema.textContent = '☀️ Claro';
+      }
+    }
+
+    const guardado = localStorage.getItem('tema');
+    aplicarTema(guardado === 'light' ? 'light' : 'dark');
+
+    botonTema.addEventListener('click', () => {
+      const esClaro = root.classList.contains('light');
+      const nuevo = esClaro ? 'dark' : 'light';
+      aplicarTema(nuevo);
+      localStorage.setItem('tema', nuevo);
+    });
+
+    // --- Cargar scripts ---
+    const contenedor = document.getElementById('lista-scripts');
+
+    fetch('autohotkey.json')
+      .then(respuesta => {
+        if (!respuesta.ok) throw new Error('No se pudo cargar autohotkey.json');
+        return respuesta.json();
+      })
+      .then(scripts => {
+        if (!Array.isArray(scripts) || scripts.length === 0) {
+          contenedor.innerHTML = '<p class="error-carga">Todavía no hay scripts disponibles.</p>';
+          return;
+        }
+
+        contenedor.innerHTML = '';
+
+        scripts.forEach(script => {
+          const tarjeta = document.createElement('div');
+          tarjeta.className = 'script';
+
+          const info = document.createElement('div');
+          info.className = 'script-info';
+
+          const titulo = document.createElement('h3');
+          titulo.textContent = script.titulo;
+
+          if (script.version) {
+            const badge = document.createElement('span');
+            badge.className = 'badge-version' + (script.version.toLowerCase() === 'v1' ? ' v1' : '');
+            badge.textContent = script.version;
+            titulo.appendChild(badge);
+          }
+
+          const descripcion = document.createElement('p');
+          descripcion.textContent = script.descripcion;
+
+          info.appendChild(titulo);
+          info.appendChild(descripcion);
+
+          const enlace = document.createElement('a');
+          enlace.className = 'btn-descargar';
+          enlace.href = script.archivo;
+          enlace.setAttribute('download', '');
+          enlace.textContent = '⬇ Descargar';
+
+          tarjeta.appendChild(info);
+          tarjeta.appendChild(enlace);
+          contenedor.appendChild(tarjeta);
+        });
+      })
+      .catch(error => {
+        contenedor.innerHTML = '<p class="error-carga">Error al cargar la lista de scripts.</p>';
+        console.error(error);
+      });
+  </script>
+</body>
+</html>

@@ -3,5 +3,5 @@
 ; Alt + c (el símbolo ! representa la tecla Alt)
 !c::
 {
-    SendText "tobias.schamun@gmail.com"
+    SendText "tu.correo@ejemplo.com"
 }

@@ -5,17 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mis proyectos</title>
   <style>
+    :root {
+      --bg: #0f1115;
+      --card-bg: #1a1d24;
+      --card-bg-hover: #222631;
+      --text: #e6e8ee;
+      --text-muted: #9aa0ad;
+      --border: #2a2f3a;
+      --accent: #6ea8fe;
+      --shadow: 0 2px 8px rgba(0,0,0,0.4);
+      --shadow-hover: 0 8px 20px rgba(0,0,0,0.55);
+    }
+
+    html.light {
+      --bg: #f7f7f7;
+      --card-bg: #ffffff;
+      --card-bg-hover: #ffffff;
+      --text: #222;
+      --text-muted: #555;
+      --border: #e2e2e2;
+      --accent: #2563eb;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-hover: 0 6px 16px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: system-ui, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       max-width: 900px;
       margin: 40px auto;
       padding: 0 20px;
-      background: #f7f7f7;
-      color: #222;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
     }
 
     h1 {
-      margin-bottom: 24px;
+      margin: 0;
+      font-size: 1.8rem;
+    }
+
+    #toggle-tema {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    #toggle-tema:hover {
+      border-color: var(--accent);
     }
 
     #lista-proyectos {
@@ -26,47 +77,77 @@
     .card {
       display: block;
       padding: 20px;
-      background: white;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
       border-radius: 12px;
       text-decoration: none;
       color: inherit;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s, border-color 0.15s;
     }
 
     .card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      background: var(--card-bg-hover);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-hover);
     }
 
     .card h2 {
       margin: 0 0 8px;
       font-size: 1.2rem;
+      color: var(--accent);
     }
 
     .card p {
       margin: 0;
-      color: #555;
+      color: var(--text-muted);
     }
   </style>
 </head>
 <body>
-  <h1>Mis proyectos</h1>
+  <header>
+    <h1>Mis proyectos</h1>
+    <button id="toggle-tema" type="button">☀️ Claro</button>
+  </header>
+
   <div id="lista-proyectos">Cargando proyectos...</div>
 
   <script>
+    // --- Tema (oscuro por defecto, con memoria) ---
+    const root = document.documentElement;
+    const botonTema = document.getElementById('toggle-tema');
+
+    function aplicarTema(modo) {
+      if (modo === 'light') {
+        root.classList.add('light');
+        botonTema.textContent = '🌙 Oscuro';
+      } else {
+        root.classList.remove('light');
+        botonTema.textContent = '☀️ Claro';
+      }
+    }
+
+    const guardado = localStorage.getItem('tema');
+    aplicarTema(guardado === 'light' ? 'light' : 'dark');
+
+    botonTema.addEventListener('click', () => {
+      const esClaro = root.classList.contains('light');
+      const nuevo = esClaro ? 'dark' : 'light';
+      aplicarTema(nuevo);
+      localStorage.setItem('tema', nuevo);
+    });
+
+    // --- Lista de proyectos ---
     const contenedor = document.getElementById('lista-proyectos');
 
     fetch('projects.json')
       .then(respuesta => {
-        if (!respuesta.ok) {
-          throw new Error('No se pudo cargar projects.json');
-        }
+        if (!respuesta.ok) throw new Error('No se pudo cargar projects.json');
         return respuesta.json();
       })
       .then(proyectos => {
         contenedor.innerHTML = '';
-
         proyectos.forEach(proyecto => {
           const enlace = document.createElement('a');
           enlace.href = proyecto.url;

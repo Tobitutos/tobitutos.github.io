@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN File Transfer</title>
+  <style>
+    :root {
+      --bg: #050807;
+      --panel: rgba(10, 18, 16, 0.88);
+      --border: #1a2f27;
+      --text: #d8f5e8;
+      --muted: #6b8f80;
+      --green: #00ff88;
+      --green-dim: #00aa55;
+      --green-glow: rgba(0, 255, 136, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', ui-monospace, monospace;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* === Fondo Matrix === */
+    #matrix-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 20px 80px;
+    }
+
+    /* === Header === */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 8px var(--green-glow));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      color: var(--green);
+      text-shadow: 0 0 12px var(--green-glow);
+    }
+
+    .btn-volver {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      text-decoration: none;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-volver:hover {
+      border-color: var(--green);
+      box-shadow: 0 0 12px var(--green-glow);
+    }
+
+    /* === Hero === */
+    .hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .hero h2 {
+      margin: 0 0 12px;
+      font-size: 2rem;
+      color: var(--green);
+      text-shadow: 0 0 20px var(--green-glow);
+      letter-spacing: 2px;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 620px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 1rem;
+    }
+
+    /* === Panel de transferencia === */
+    .transfer-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 48px;
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.08), inset 0 0 60px rgba(0, 255, 136, 0.03);
+      backdrop-filter: blur(4px);
+    }
+
+    .devices {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .device {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0, 255, 136, 0.04);
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-width: 90px;
+    }
+
+    .device-icon {
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 8px var(--green-glow));
+    }
+
+    .device span:last-child {
+      color: var(--green);
+      letter-spacing: 0.5px;
+    }
+
+    /* Conducto central con canvas horizontal */
+    .conduit-wrap {
+      position: relative;
+      flex: 1;
+      height: 130px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(0, 10, 6, 0.6);
+    }
+
+    .conduit-wrap::before,
+    .conduit-wrap::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, var(--green), transparent);
+      opacity: 0.6;
+      z-index: 2;
+    }
+
+    .conduit-wrap::before { left: 0; }
+    .conduit-wrap::after { right: 0; }
+
+    #transfer-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Paquete de archivo que viaja */
+    .packet {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      transform: translate(-50%, -50%);
+      font-size: 1.7rem;
+      z-index: 3;
+      filter: drop-shadow(0 0 10px var(--green));
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+
+    /* Check que aparece al completar */
+    .check {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      font-size: 1.4rem;
+      color: var(--green);
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 3;
+      text-shadow: 0 0 12px var(--green-glow);
+    }
+
+    .check.visible { opacity: 1; }
+
+    /* Barra de progreso */
+    .progress-info {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .file-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    .file-name {
+      color: var(--green);
+      letter-spacing: 0.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-size {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: rgba(0, 255, 136, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green-dim), var(--green));
+      box-shadow: 0 0 12px var(--green-glow);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .progress-stats #progress-pct {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* === Features === */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .feature {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+
+    .feature:hover {
+      border-color: var(--green);
+      transform: translateY(-3px);
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.12);
+    }
+
+    .feature-icon {
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+      display: block;
+      filter: drop-shadow(0 0 6px var(--green-glow));
+    }
+
+    .feature h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--green);
+      letter-spacing: 0.5px;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    /* === CTA === */
+    .cta {
+      text-align: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 28px;
+      box-shadow: 0 0 30px rgba(0, 255, 136, 0.06);
+    }
+
+    .cta h2 {
+      margin: 0 0 10px;
+      font-size: 1.4rem;
+      color: var(--green);
+      text-shadow: 0 0 16px var(--green-glow);
+    }
+
+    .cta p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .btn-descargar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--green);
+      color: #050807;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      text-decoration: none;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 24px var(--green-glow);
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    }
+
+    .btn-descargar:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 40px var(--green-glow);
+      filter: brightness(1.1);
+    }
+
+    .btn-descargar:active {
+      transform: translateY(0);
+    }
+
+    /* === Responsive === */
+    @media (max-width: 640px) {
+      .hero h2 { font-size: 1.5rem; }
+      .transfer-panel { padding: 18px; }
+      .devices { gap: 8px; }
+      .device { min-width: 66px; padding: 10px 8px; font-size: 0.66rem; }
+      .device-icon { font-size: 1.4rem; }
+      .conduit-wrap { height: 100px; }
+      .packet { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix-bg"></canvas>
+
+  <main>
+    <header>
+      <div class="brand">
+        <span class="brand-icon">📡</span>
+        <h1>LAN FILE TRANSFER</h1>
+      </div>
+      <a href="index.html" class="btn-volver">← Volver</a>
+    </header>
+
+    <section class="hero">
+      <h2>TRANSFERENCIA DIRECTA POR LAN</h2>
+      <p>
+        Compartí archivos entre dispositivos conectados a la misma red local,
+        sin internet, sin servidores externos y sin límites de tamaño.
+        Directo de máquina a máquina.
+      </p>
+    </section>
+
+    <!-- Panel de animación de transferencia -->
+    <section class="transfer-panel">
+      <div class="devices">
+        <div class="device">
+          <span class="device-icon">💻</span>
+          <span>ORIGEN</span>
+        </div>
+
+        <div class="conduit-wrap">
+          <canvas id="transfer-canvas"></canvas>
+          <div class="packet" id="packet">📄</div>
+          <div class="check" id="check">✓</div>
+        </div>
+
+        <div class="device">
+          <span class="device-icon">🖥️</span>
+          <span>DESTINO</span>
+        </div>
+      </div>
+
+      <div class="progress-info">
+        <div class="file-row">
+          <span class="file-name" id="current-file">archivo.zip</span>
+          <span class="file-size" id="current-size">0 MB</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-stats">
+          <span>TRANSFIRIENDO</span>
+          <span id="progress-pct">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Características estáticas -->
+    <section class="features">
+      <div class="feature">
+        <span class="feature-icon">⚡</span>
+        <h3>SIN LÍMITES</h3>
+        <p>Transferí archivos de cualquier tamaño sin restricciones ni cuotas.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">🔒</span>
+        <h3>RED LOCAL</h3>
+        <p>Los datos nunca salen de tu red. Nada pasa por servidores externos.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">🚀</span>
+        <h3>VELOCIDAD MÁXIMA</h3>
+        <p>Aprovechá todo el ancho de banda de tu red local, sin cuellos de botella.</p>
+      </div>
+      <div class="feature">
+        <span class="feature-icon">🖥️</span>
+        <h3>MULTIPLATAFORMA</h3>
+        <p>Funciona entre Windows, Linux y macOS en la misma red.</p>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+      <h2>¿LISTO PARA TRANSFERIR?</h2>
+      <p>Descargá la app y empezá a enviar archivos por tu red local.</p>
+      <a href="#" class="btn-descargar" id="btn-descargar">⬇ DESCARGAR</a>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================
+       1) FONDO MATRIX (lluvia vertical, sutil)
+       ========================================================= */
+    const bgCanvas = document.getElementById('matrix-bg');
+    const bgCtx = bgCanvas.getContext('2d');
+    const BG_CHARS = '01アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEF';
+    const BG_FONT = 14;
+    let bgCols = 0;
+    let bgDrops = [];
+
+    function resizeBg() {
+      bgCanvas.width = window.innerWidth;
+      bgCanvas.height = window.innerHeight;
+      bgCols = Math.floor(bgCanvas.width / BG_FONT);
+      bgDrops = new Array(bgCols).fill(1);
+    }
+
+    function drawBg() {
+      // Fade para dejar estela
+      bgCtx.fillStyle = 'rgba(5, 8, 7, 0.09)';
+      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+      bgCtx.font = BG_FONT + 'px monospace';
+
+      for (let i = 0; i < bgDrops.length; i++) {
+        const ch = BG_CHARS[Math.floor(Math.random() * BG_CHARS.length)];
+        const x = i * BG_FONT;
+        const y = bgDrops[i] * BG_FONT;
+
+        // Algunos caracteres más brillantes que otros
+        bgCtx.fillStyle = Math.random() > 0.92 ? '#00ff88' : '#00aa55';
+        bgCtx.fillText(ch, x, y);
+
+        if (y > bgCanvas.height && Math.random() > 0.975) {
+          bgDrops[i] = 0;
+        }
+        bgDrops[i]++;
+      }
+    }
+
+    /* =========================================================
+       2) CONDUCTO DE TRANSFERENCIA (stream horizontal)
+       ========================================================= */
+    const tCanvas = document.getElementById('transfer-canvas');
+    const tCtx = tCanvas.getContext('2d');
+    const T_CHARS = '01アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEF';
+    let tW = 0;
+    let tH = 0;
+    let streamChars = [];
+    let spawnAcc = 0;
+
+    function resizeTransferCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      tW = tCanvas.clientWidth;
+      tH = tCanvas.clientHeight;
+      tCanvas.width = tW * dpr;
+      tCanvas.height = tH * dpr;
+      tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnStreamChar() {
+      streamChars.push({
+        x: -12,
+        y: Math.random() * tH,
+        speed: 1.5 + Math.random() * 3.5,
+        char: T_CHARS[Math.floor(Math.random() * T_CHARS.length)],
+        alpha: 0.35 + Math.random() * 0.65
+      });
+    }
+
+    function drawTransferStream(dt, transferring) {
+      // Fade para estela
+      tCtx.fillStyle = 'rgba(0, 10, 6, 0.22)';
+      tCtx.fillRect(0, 0, tW, tH);
+
+      tCtx.font = '14px monospace';
+
+      // Spawn: más caracteres cuando está transfiriendo
+      const rate = transferring ? 0.09 : 0.025; // por ms
+      spawnAcc += dt * rate;
+      while (spawnAcc > 1) {
+        spawnAcc--;
+        spawnStreamChar();
+      }
+
+      // Mover y dibujar
+      for (let i = streamChars.length - 1; i >= 0; i--) {
+        const c = streamChars[i];
+        c.x += c.speed * (dt / 16);
+
+        if (c.x > tW + 12) {
+          streamChars.splice(i, 1);
+          continue;
+        }
+
+        tCtx.fillStyle = `rgba(0, 255, 136, ${c.alpha})`;
+        tCtx.fillText(c.char, c.x, c.y);
+      }
+    }
+
+    /* =========================================================
+       3) SIMULACIÓN DE TRANSFERENCIA (archivos en cola)
+       ========================================================= */
+    const files = [
+      { name: 'proyecto_final.zip', size: 245.3 },
+      { name: 'backup_fotos.tar.gz', size: 1024.0 },
+      { name: 'video_render.mp4', size: 512.8 },
+      { name: 'documentos.pdf', size: 12.4 },
+      { name: 'dataset.csv', size: 88.1 },
+      { name: 'app_installer.exe', size: 67.9 }
+    ];
+
+    const packetEl = document.getElementById('packet');
+    const checkEl = document.getElementById('check');
+    const fileNameEl = document.getElementById('current-file');
+    const fileSizeEl = document.getElementById('current-size');
+    const progressFillEl = document.getElementById('progress-fill');
+    const progressPctEl = document.getElementById('progress-pct');
+
+    let fileIndex = 0;
+    let progress = 0;          // 0 a 100
+    let phase = 'transfer';    // 'transfer' | 'idle'
+    let idleTimer = 0;         // ms restantes en pausa
+    const DURATION = 2800;     // ms por archivo
+    let lastTs = performance.now();
+    let lastBgTs = 0;
+
+    function formatSize(mb) {
+      if (mb >= 1024) return (mb / 1024).toFixed(2) + ' GB';
+      return mb.toFixed(1) + ' MB';
+    }
+
+    function updateUI() {
+      const f = files[fileIndex];
+
+      fileNameEl.textContent = f.name;
+      fileSizeEl.textContent = formatSize(f.size);
+
+      const pct = Math.min(100, progress);
+      progressFillEl.style.width = pct + '%';
+      progressPctEl.textContent = Math.floor(pct) + '%';
+
+      // Posición del paquete en el conducto (0% → 100%)
+      packetEl.style.left = pct + '%';
+
+      if (phase === 'transfer') {
+        packetEl.style.opacity = '1';
+        checkEl.classList.remove('visible');
+      } else {
+        packetEl.style.opacity = '0';
+        checkEl.classList.add('visible');
+      }
+    }
+
+    function loop(ts) {
+      const dt = Math.min(ts - lastTs, 100); // clamp por si la pestaña estuvo inactiva
+      lastTs = ts;
+
+      // --- Fondo matrix (throttled ~16fps) ---
+      if (ts - lastBgTs > 60) {
+        drawBg();
+        lastBgTs = ts;
+      }
+
+      // --- Lógica de transferencia ---
+      if (phase === 'transfer') {
+        progress += (dt / DURATION) * 100;
+        if (progress >= 100) {
+          progress = 100;
+          phase = 'idle';
+          idleTimer = 750;
+        }
+      } else {
+        idleTimer -= dt;
+        if (idleTimer <= 0) {
+          fileIndex = (fileIndex + 1) % files.length;
+          progress = 0;
+          phase = 'transfer';
+        }
+      }
+
+      updateUI();
+      drawTransferStream(dt, phase === 'transfer');
+
+      requestAnimationFrame(loop);
+    }
+
+    /* =========================================================
+       4) RESIZE
+       ========================================================= */
+    function handleResize() {
+      resizeBg();
+      resizeTransferCanvas();
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    /* =========================================================
+       5) INIT
+       ========================================================= */
+    handleResize();
+    // Esperar un frame para que el layout esté listo y medir bien el canvas
+    requestAnimationFrame(() => {
+      resizeTransferCanvas();
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

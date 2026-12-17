@@ -1,7 +1,7 @@
 [
   {
     "titulo": "Correo",
-    "descripcion": "Inserta tu correo automaticamente cuando presionas Alt + C.",
+    "descripcion": "Inserta tu correo automaticamente cuando presionas Alt + C. EDITAR",
     "archivo": "ahk/Correo.ahk",
     "version": "v2"
   },
